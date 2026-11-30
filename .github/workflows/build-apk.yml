@@ -12,11 +12,38 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Prepare Android project files
+        run: |
+          ZIP_FILE=$(find . -maxdepth 3 -name "*.zip" | head -n 1)
+          if [ -n "$ZIP_FILE" ]; then
+            echo "ZIP arsivi bulundu, cikartiliyor: $ZIP_FILE"
+            mkdir -p _extracted
+            unzip -o "$ZIP_FILE" -d _extracted
+            APP_GRADLE=$(find _extracted -name "build.gradle.kts" -path "*/app/*" | head -n 1)
+          else
+            APP_GRADLE=$(find . -name "build.gradle.kts" -path "*/app/*" | head -n 1)
+          fi
+
+          if [ -z "$APP_GRADLE" ]; then
+            echo "HATA: app/build.gradle.kts dosyasi eksik! Lutfen LexiLock-Android-AutoBuild.zip dosyasini tek parca olarak depoya yukleyin."
+            exit 1
+          fi
+
+          APP_DIR=$(dirname "$APP_GRADLE")
+          ROOT_DIR=$(dirname "$APP_DIR")
+          echo "PROJECT_DIR=$ROOT_DIR" >> $GITHUB_ENV
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
+
+      - name: Accept Android SDK Licenses
+        run: |
+          if [ -d "$ANDROID_HOME/cmdline-tools/latest/bin" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          fi
 
       - name: Setup Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
@@ -24,11 +51,12 @@ jobs:
           gradle-version: '8.9'
 
       - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: gradle :app:assembleDebug --no-daemon
 
       - name: Upload LexiLock APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: LexiLock-Android-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
