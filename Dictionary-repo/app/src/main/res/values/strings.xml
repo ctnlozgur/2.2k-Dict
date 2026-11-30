@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Dictionary</string>
+    <string name="widget_description">Kilit ekranında her açılışta yenilenen İngilizce kelime kartı (okunuşuyla)</string>
+    <string name="widget_label_2x1">Dictionary 2x1</string>
+    <string name="widget_label_2x2">Dictionary 2x2</string>
+    <string name="widget_label_4x2">Dictionary 4x2</string>
+    <string name="widget_label_4x4">Dictionary 4x4</string>
+</resources>
